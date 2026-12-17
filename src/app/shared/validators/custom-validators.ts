@@ -29,37 +29,52 @@ export class CustomValidators {
 
   dateRange(): ValidatorFn {
     return (group: AbstractControl): ValidationErrors | null => {
-      const dateRelease = group.get('date_release');
-      const dateRevision = group.get('date_revision');
+      const releaseValue = group.get('date_release')?.value;
+      const revisionValue = group.get('date_revision')?.value;
 
-      if (!dateRelease?.value || !dateRevision?.value) {
+      if (!releaseValue || !revisionValue) {
         return null;
       }
 
-      const releaseDate = new Date(dateRelease.value);
-      const revisionDate = new Date(dateRevision.value);
+      const releaseDate = this.parseDateOnly(releaseValue);
+      const revisionDate = this.parseDateOnly(revisionValue);
+      if (!releaseDate || !revisionDate) {
+        return { dateRange: true };
+      }
+
       const today = new Date();
+      today.setHours(0, 0, 0, 0);
 
       if (releaseDate < today) {
         return { dateRange: true };
       }
 
-      if (releaseDate >= revisionDate) {
-        return { dateRange: true };
-      }
+      const expectedRevision = new Date(releaseDate);
+      expectedRevision.setFullYear(expectedRevision.getFullYear() + 1);
 
-      const releasePlusOneYear = new Date(releaseDate);
-      releasePlusOneYear.setFullYear(releasePlusOneYear.getFullYear() + 1);
-
-      const sameDay = revisionDate.getDate() === releasePlusOneYear.getDate();
-      const sameMonth = revisionDate.getMonth() === releasePlusOneYear.getMonth();
-      const sameYear = revisionDate.getFullYear() === releasePlusOneYear.getFullYear();
-
-      if (!(sameDay && sameMonth && sameYear)) {
-        return { dateRange: true };
-      }
-
-      return null;
+      return revisionDate.getTime() === expectedRevision.getTime()
+        ? null
+        : { dateRange: true };
     };
+  }
+
+  private parseDateOnly(value: unknown): Date | null {
+    if (typeof value !== 'string') return null;
+
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+
+    const [, year, month, day] = match;
+    const parsed = new Date(Number(year), Number(month) - 1, Number(day));
+
+    if (
+      parsed.getFullYear() !== Number(year) ||
+      parsed.getMonth() !== Number(month) - 1 ||
+      parsed.getDate() !== Number(day)
+    ) {
+      return null;
+    }
+
+    return parsed;
   }
 }

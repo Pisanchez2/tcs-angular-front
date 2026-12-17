@@ -14,4 +14,21 @@ import { DatePipe } from '@angular/common';
 })
 export class ProductListComponent {
   products = input<IProduct[]>([]);
+
+  isValidImageUrl(value: string | null | undefined): value is string {
+    if (!value) return false;
+
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
+  onImageError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    image.hidden = true;
+    image.nextElementSibling?.removeAttribute('hidden');
+  }
 }

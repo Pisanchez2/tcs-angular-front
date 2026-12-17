@@ -15,7 +15,12 @@
       @for (product of products(); track product.id) {
       <tr>
         <td data-label="Logo">
-          <span class="logo-cell">{{ product.logo }}</span>
+          <span class="logo-cell">
+            @if (isValidImageUrl(product.logo)) {
+              <img class="product-logo" [src]="product.logo" [alt]="'Logo de ' + product.name" (error)="onImageError($event)">
+            }
+            <span class="logo-placeholder" [hidden]="isValidImageUrl(product.logo)">Sin logo</span>
+          </span>
         </td>
         <td data-label="Nombre">
           <span class="name-cell">{{ product.name }}</span>
